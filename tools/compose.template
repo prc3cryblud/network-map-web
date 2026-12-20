@@ -1,0 +1,100 @@
+# Гашков · Сетевая карта · http://localhost:5186
+# Требуется Docker Compose 2.23.1+ и интернет для первой сборки.
+# docker compose -f docker-compose.yml up -d
+# Откройте http://localhost:5186 и нажмите «Открыть без пароля».
+# Исходники встроены в файл с помощью tools/package.py.
+name: gashkov-network-map
+services:
+  prepare:
+    image: docker.io/library/busybox:1.37
+    network_mode: none
+    volumes:
+      - credentials:/credentials
+    command:
+      - sh
+      - -ec
+      - |
+        cd /credentials
+        if [ ! -s postgres ]; then head -c 24 /dev/urandom | base64 > postgres; fi
+        if [ ! -s demo ]; then head -c 18 /dev/urandom | base64 > demo; fi
+        if [ ! -s student ]; then head -c 18 /dev/urandom | base64 > student; fi
+        chmod 0444 postgres demo student
+
+  db:
+    image: docker.io/library/postgres:16-alpine
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: networkmap
+      POSTGRES_USER: networkmap
+      POSTGRES_PASSWORD_FILE: /credentials/postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - credentials:/credentials:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "networkmap", "-d", "networkmap"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
+  web:
+    image: docker.io/library/ubuntu:24.04
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    ports:
+      - "127.0.0.1:5186:8080"
+    environment:
+      Classroom: "true"
+      ClassroomCredentialsDirectory: /credentials
+      DatabasePasswordFile: /credentials/postgres
+      ConnectionStrings__Postgres: "Host=db;Port=5432;Database=networkmap;Username=networkmap"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      DEBIAN_FRONTEND: noninteractive
+    volumes:
+      - credentials:/credentials:ro
+      - appdata:/app/data
+    configs:
+      - source: sources
+        target: /networkmap.b64
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        set -o pipefail
+        if ! command -v dotnet >/dev/null; then
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends dotnet-sdk-8.0 ca-certificates
+        fi
+        if [ ! -f /app/.published ]; then
+          mkdir -p /src
+          base64 -d /networkmap.b64 > /tmp/source.tgz
+          echo '@HASH@  /tmp/source.tgz' | sha256sum -c -
+          tar -xzf /tmp/source.tgz -C /src
+          cd /src
+          dotnet publish NetworkMap.csproj -c Release -o /app -p:UseAppHost=false
+          touch /app/.published
+        fi
+        cd /app
+        echo 'Гашков · Сетевая карта · http://localhost:5186'
+        exec dotnet NetworkMap.dll --urls http://0.0.0.0:8080
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3"]
+      start_period: 10m
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  credentials:
+  pgdata:
+  appdata:
+
+configs:
+  sources:
+    content: |
+@SOURCE@
