@@ -1,0 +1,14 @@
+bin/
+obj/
+data/
+*.db*
+*.user
+*.log
+.env
+appsettings.*.json
+node_modules/
+*.zip
+*.pem
+*.key
+*.pfx
+.vs/
