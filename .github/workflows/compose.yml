@@ -1,0 +1,31 @@
+name: Проверка Docker Compose
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сверка встроенных исходников
+        run: |
+          python3 tools/package.py --check
+      - name: Запуск из одного файла
+        run: |
+          mkdir -p "$RUNNER_TEMP/nm"
+          cp docker-compose.yml "$RUNNER_TEMP/nm/"
+          cd "$RUNNER_TEMP/nm"
+          docker compose config --quiet
+          docker compose up -d
+          curl -fsS --retry 100 --retry-delay 7 --retry-all-errors --max-time 6 http://127.0.0.1:5186/health | grep PostgreSQL
+          curl -fsS http://127.0.0.1:5186/ | grep 'Открыть без пароля'
+          python3 "$GITHUB_WORKSPACE/tests/smoke.py"
+      - name: Диагностика
+        if: failure()
+        run: docker compose logs --tail 60 web db
+      - name: Остановка тестового проекта
+        if: always()
+        run: docker compose down
