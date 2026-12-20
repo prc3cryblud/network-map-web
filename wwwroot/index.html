@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Топология · Сетевые карты</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/logo.svg">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<section id="auth" hidden>
+  <div class="signin">
+    <div class="brand"><img src="logo.svg" alt="">Топология</div>
+    <form id="login">
+      <h1>Вход в систему</h1><p>Войдите, чтобы работать с сетевыми картами.</p>
+      <label>Логин<input name="login" required autocomplete="username" placeholder="Имя пользователя"></label>
+      <label>Пароль<input name="password" type="password" required autocomplete="current-password" placeholder="Введите пароль"></label>
+      <div class="error" role="alert"></div>
+      <button class="primary">Войти <i data-icon="right"></i></button>
+      <button id="guest" class="box" type="button" hidden>Открыть без пароля</button>
+      <p id="guestNote" hidden>Гостевые карты доступны в этом браузере. Для повторного входа сохраните файлы cookie.</p>
+    </form>
+  </div>
+  <div id="cover" class="grid"><div id="sample"></div></div>
+</section>
+<main hidden>
+  <header>
+    <div class="brand"><img src="/logo.svg" alt="">Топология</div>
+    <div class="divider"></div>
+    <button id="back"><i data-icon="maps"></i>Мои карты</button>
+    <div id="crumb" hidden><i data-icon="next"></i><strong id="mapname"></strong><button id="editmap" title="Изменить карту" aria-label="Изменить карту"><i data-icon="pen"></i></button></div>
+    <span class="space"></span>
+    <div id="status" role="status"></div>
+    <button id="retry" hidden>Повторить</button>
+    <div class="avatar"></div><strong id="user"></strong>
+    <button id="logout" aria-label="Выйти" title="Выйти"><i data-icon="exit"></i></button>
+  </header>
+  <section id="library">
+    <div class="row"><h1>Мои карты</h1><span class="space"></span><button class="primary" id="create"><i data-icon="plus"></i>Создать карту</button></div>
+    <div id="cards"></div>
+  </section>
+  <section id="editor" hidden>
+    <div id="board" class="grid">
+      <div id="world"><svg id="edges" width="1" height="1" overflow="visible"></svg><div id="nodes"></div></div>
+    </div>
+    <div class="bar left">
+      <div class="search box"><i data-icon="search"></i><input id="query" placeholder="Поиск по названию или IP" aria-label="Поиск"><button id="clear" hidden title="Очистить"><i data-icon="close"></i></button></div>
+      <div id="results" class="box" hidden></div>
+      <div class="box filter"><i data-icon="filter"></i><select id="filter" aria-label="Тип устройства"></select><i data-icon="down"></i></div>
+    </div>
+    <div class="bar right">
+      <button id="connect" class="box"><i data-icon="link"></i>Связать</button>
+      <button id="addnode" class="primary"><i data-icon="plus"></i>Добавить узел</button>
+    </div>
+    <div id="hint" hidden></div>
+    <div id="empty" hidden></div>
+    <div id="legend" class="box"><button id="toggle">Обозначения<i data-icon="down"></i></button><div id="keys"></div></div>
+    <div id="zoom" class="box">
+      <button id="out" title="Отдалить" aria-label="Отдалить"><i data-icon="minus"></i></button>
+      <button id="percent" title="Масштаб 100%">100%</button>
+      <button id="in" title="Приблизить" aria-label="Приблизить"><i data-icon="plus"></i></button>
+      <div class="divider"></div><button id="fit" title="Показать всю схему" aria-label="Показать всю схему"><i data-icon="fit"></i></button>
+    </div>
+    <div id="counts"></div>
+  </section>
+</main>
+<dialog id="modal"><form id="form"><div class="row"><h2></h2><span class="space"></span><button type="button" class="cancel" aria-label="Закрыть"><i data-icon="close"></i></button></div>
+<div id="fields"></div><div class="error" role="alert"></div><div class="row actions"><button id="remove" class="danger" type="button"><i data-icon="trash"></i>Удалить</button><span class="space"></span><button type="button" class="cancel">Отмена</button><button class="primary" id="save">Сохранить</button></div>
+</form></dialog>
+<div id="toast" role="alert" hidden></div>
+</body></html>
